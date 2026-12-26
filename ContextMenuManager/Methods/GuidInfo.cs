@@ -50,6 +50,7 @@ namespace ContextMenuManager.Methods
             FilePathDic.Clear();
             ClsidPathDic.Clear();
             UwpNameDic.Clear();
+            PackagedMenuCatalog.Reload();
         }
 
         public static void RemoveDic(Guid guid)
@@ -109,8 +110,7 @@ namespace ContextMenuManager.Methods
                         }
                         if (File.Exists(filePath))
                         {
-                            if (ClsidPathDic.ContainsKey(guid)) ClsidPathDic[guid] = guidKey.Name;
-                            else ClsidPathDic.TryAdd(guid, guidKey.Name);
+                            ClsidPathDic[guid] = $@"{clsidPath}\{guid:B}";
                             break;
                         }
                     }
@@ -126,7 +126,7 @@ namespace ContextMenuManager.Methods
             foreach (var path in ClsidPaths)
             {
                 using var key = RegistryEx.GetRegistryKey($@"{path}\{guid:B}");
-                if (key != null) return key.Name;
+                if (key != null) return $@"{path}\{guid:B}";
             }
             return null;
         }
@@ -152,6 +152,12 @@ namespace ContextMenuManager.Methods
                         TryGetValue(guid, "Text", out itemText);
                         itemText = ResourceString.GetDirectString(itemText);
                     }
+                }
+                if (string.IsNullOrWhiteSpace(itemText) && !TryGetValue(guid, "UwpName", out _))
+                {
+                    // 菜单文字由应用运行时提供，无法静态读取，故显示应用名称和菜单项标识
+                    var verb = PackagedMenuCatalog.Find(guid);
+                    if (verb != null) itemText = $"{verb.DisplayName} ({verb.Id})";
                 }
                 if (string.IsNullOrWhiteSpace(itemText))
                 {
@@ -228,7 +234,11 @@ namespace ContextMenuManager.Methods
             if (UwpNameDic.ContainsKey(guid)) uwpName = UwpNameDic[guid];
             else
             {
-                TryGetValue(guid, "UwpName", out uwpName);
+                if (!TryGetValue(guid, "UwpName", out uwpName))
+                {
+                    // 字典未收录的打包应用，使用完整包名
+                    uwpName = PackagedMenuCatalog.Find(guid)?.PackageFullName;
+                }
                 UwpNameDic.TryAdd(guid, uwpName);
             }
             return uwpName;

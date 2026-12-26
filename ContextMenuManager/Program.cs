@@ -18,6 +18,8 @@ namespace ContextMenuManager
                 return;
             }
 
+            if (args.Length > 2 && args[1] == SingleInstance.WaitExitArg) SingleInstance.WaitForExit(args[2]);
+
             // 启动WPF应用
             if (SingleInstance<App>.InitializeAsFirstInstance())
             {

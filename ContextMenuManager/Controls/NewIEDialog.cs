@@ -82,7 +82,7 @@ namespace ContextMenuManager.Controls
             }
 
             RegPath = $@"{IEList.IEPath}\{IEItem.MeParts[0]}\{itemText.Replace("\\", "")}";
-            Registry.SetValue(RegPath, "", itemCommand);
+            RegistryEx.SetValue(RegPath, "", itemCommand);
             return true;
         }
 

@@ -87,7 +87,7 @@ namespace ContextMenuManager.Controls
                 if (value)
                 {
                     if (!TryProtectOpenItem()) return;
-                    Registry.SetValue(RegPath, "OnlyInBrowserWindow", "");
+                    RegistryEx.SetValue(RegPath, "OnlyInBrowserWindow", "");
                 }
                 else RegistryEx.DeleteValue(RegPath, "OnlyInBrowserWindow");
             }
@@ -101,7 +101,7 @@ namespace ContextMenuManager.Controls
                 if (value)
                 {
                     if (!TryProtectOpenItem()) return;
-                    Registry.SetValue(RegPath, "Extended", "");
+                    RegistryEx.SetValue(RegPath, "Extended", "");
                 }
                 else RegistryEx.DeleteValue(RegPath, "Extended");
             }
@@ -113,7 +113,7 @@ namespace ContextMenuManager.Controls
             set
             {
                 if (!TryProtectOpenItem()) return;
-                if (value) Registry.SetValue(RegPath, "NoWorkingDirectory", "");
+                if (value) RegistryEx.SetValue(RegPath, "NoWorkingDirectory", "");
                 else RegistryEx.DeleteValue(RegPath, "NoWorkingDirectory");
             }
         }
@@ -124,7 +124,7 @@ namespace ContextMenuManager.Controls
             set
             {
                 if (!TryProtectOpenItem()) return;
-                if (value) Registry.SetValue(RegPath, "NeverDefault", "");
+                if (value) RegistryEx.SetValue(RegPath, "NeverDefault", "");
                 else RegistryEx.DeleteValue(RegPath, "NeverDefault");
             }
         }
@@ -135,7 +135,7 @@ namespace ContextMenuManager.Controls
             set
             {
                 if (!TryProtectOpenItem()) return;
-                if (value) Registry.SetValue(RegPath, "ShowAsDisabledIfHidden", "");
+                if (value) RegistryEx.SetValue(RegPath, "ShowAsDisabledIfHidden", "");
                 else RegistryEx.DeleteValue(RegPath, "ShowAsDisabledIfHidden");
                 if (value && !ItemVisible) ItemVisible = false;
             }
@@ -158,10 +158,10 @@ namespace ContextMenuManager.Controls
                 switch (value)
                 {
                     case Positions.Top:
-                        Registry.SetValue(RegPath, "Position", "top");
+                        RegistryEx.SetValue(RegPath, "Position", "top");
                         break;
                     case Positions.Bottom:
-                        Registry.SetValue(RegPath, "Position", "bottom");
+                        RegistryEx.SetValue(RegPath, "Position", "bottom");
                         break;
                     case Positions.Default:
                         RegistryEx.DeleteValue(RegPath, "Position");
@@ -213,7 +213,7 @@ namespace ContextMenuManager.Controls
                     {
                         if (WinOsVersion.Current >= WinOsVersion.Win10_1703)
                         {
-                            Registry.SetValue(RegPath, "HideBasedOnVelocityId", 0x639bc8);
+                            RegistryEx.SetValue(RegPath, "HideBasedOnVelocityId", 0x639bc8);
                         }
                         else
                         {
@@ -229,9 +229,9 @@ namespace ContextMenuManager.Controls
                             //会导致点击任务栏explorer图标和 Win+E 快捷键错误访问
                             if (!RegPath.StartsWith(OpenInNewWindowPath, StringComparison.OrdinalIgnoreCase))
                             {
-                                Registry.SetValue(RegPath, "LegacyDisable", "");
+                                RegistryEx.SetValue(RegPath, "LegacyDisable", "");
                             }
-                            Registry.SetValue(RegPath, "ProgrammaticAccessOnly", "");
+                            RegistryEx.SetValue(RegPath, "ProgrammaticAccessOnly", "");
                         }
                         if (ShowAsDisabledIfHidden) DeleteSomeValues();
                     }
@@ -274,7 +274,7 @@ namespace ContextMenuManager.Controls
                 }
                 else
                 {
-                    Registry.SetValue(RegPath, "MUIVerb", value);
+                    RegistryEx.SetValue(RegPath, "MUIVerb", value);
                     Text = ResourceString.StripMnemonics(ResourceString.GetDirectString(value));
                 }
             }
@@ -290,7 +290,7 @@ namespace ContextMenuManager.Controls
             set
             {
                 if (!TryProtectOpenItem()) return;
-                Registry.SetValue(CommandPath, "", value);
+                RegistryEx.SetValue(CommandPath, "", value);
                 if (!HasIcon) Image = ItemIcon.ToBitmap().ToInferredIcon();
             }
         }
@@ -300,7 +300,7 @@ namespace ContextMenuManager.Controls
             get => Registry.GetValue(RegPath, "HasLUAShield", null) != null;
             set
             {
-                if (value) Registry.SetValue(RegPath, "HasLUAShield", "");
+                if (value) RegistryEx.SetValue(RegPath, "HasLUAShield", "");
                 else RegistryEx.DeleteValue(RegPath, "HasLUAShield");
             }
         }
@@ -310,7 +310,7 @@ namespace ContextMenuManager.Controls
             get => Registry.GetValue(RegPath, "Icon", null)?.ToString();
             set
             {
-                if (value != null) Registry.SetValue(RegPath, "Icon", value);
+                if (value != null) RegistryEx.SetValue(RegPath, "Icon", value);
                 else RegistryEx.DeleteValue(RegPath, "Icon");
             }
         }

@@ -74,7 +74,7 @@ namespace ContextMenuManager.Controls
             get => Registry.GetValue(RegPath, "", null)?.ToString();
             set
             {
-                Registry.SetValue(RegPath, "", value);
+                RegistryEx.SetValue(RegPath, "", value);
                 Image = ItemImage;
             }
         }

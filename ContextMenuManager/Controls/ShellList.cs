@@ -114,7 +114,7 @@ namespace ContextMenuManager.Controls
                 };
                 foreach (var path in DropEffectPaths)
                 {
-                    Registry.SetValue(path, "DefaultDropEffect", data, RegistryValueKind.DWord);
+                    RegistryEx.SetValue(path, "DefaultDropEffect", data, RegistryValueKind.DWord);
                 }
             }
         }
@@ -143,7 +143,7 @@ namespace ContextMenuManager.Controls
             {
                 var path = $@"{RegistryEx.CLASSES_ROOT}\{CurrentExtension}";
                 if (value == null) RegistryEx.DeleteValue(path, "PerceivedType");
-                else Registry.SetValue(path, "PerceivedType", value, RegistryValueKind.String);
+                else RegistryEx.SetValue(path, "PerceivedType", value, RegistryValueKind.String);
             }
         }
 
@@ -312,7 +312,6 @@ namespace ContextMenuManager.Controls
         private void LoadItems(string scenePath)
         {
             if (scenePath == null) return;
-            RegTrustedInstaller.TakeRegKeyOwnerShip(scenePath);
             LoadShellItems(GetShellPath(scenePath));
             LoadShellExItems(GetShellExPath(scenePath));
         }
@@ -321,7 +320,6 @@ namespace ContextMenuManager.Controls
         {
             using var shellKey = RegistryEx.GetRegistryKey(shellPath);
             if (shellKey == null) return;
-            RegTrustedInstaller.TakeRegTreeOwnerShip(shellKey.Name);
             foreach (var keyName in shellKey.GetSubKeyNames())
             {
                 var item = new ShellItem(this, $@"{shellPath}\{keyName}", false);
@@ -335,7 +333,6 @@ namespace ContextMenuManager.Controls
             using var shellExKey = RegistryEx.GetRegistryKey(shellExPath);
             if (shellExKey == null) return;
             var isDragDrop = Scene == Scenes.DragDrop;
-            RegTrustedInstaller.TakeRegTreeOwnerShip(shellExKey.Name);
             var dic = ShellExItem.GetPathAndGuids(shellExPath, isDragDrop);
             FoldGroupItem groupItem = null;
             if (isDragDrop)
@@ -400,31 +397,11 @@ namespace ContextMenuManager.Controls
 
         private void LoadUwpModeItem()
         {
-            foreach (var doc in XmlDicHelper.UwpModeItemsDic)
+            var extension = Scene == Scenes.CustomExtension ? CurrentExtension : null;
+            foreach (var guid in UwpModeItems.GetGuids(Scene, extension))
             {
-                if (doc?.DocumentElement == null) continue;
-                foreach (XmlNode sceneXN in doc.DocumentElement.ChildNodes)
-                {
-                    if (sceneXN.Name == Scene.ToString())
-                    {
-                        foreach (XmlElement itemXE in sceneXN.ChildNodes)
-                        {
-                            if (Guid.TryParse(itemXE.GetAttribute("Guid"), out var guid))
-                            {
-                                var isAdded = false;
-                                foreach (var ctr in Controls)
-                                {
-                                    if (ctr.Item is UwpModeItem item && item.Guid == guid) { isAdded = true; break; }
-                                }
-                                if (isAdded) continue;
-                                if (GuidInfo.GetFilePath(guid) == null) continue;
-                                var uwpName = GuidInfo.GetUwpName(guid);
-                                var uwpItem = new UwpModeItem(this, uwpName, guid);
-                                AddItem(uwpItem);
-                            }
-                        }
-                    }
-                }
+                if (Controls.Any(ctr => ctr.Item is UwpModeItem item && item.Guid == guid)) continue;
+                AddItem(new UwpModeItem(this, GuidInfo.GetUwpName(guid), guid));
             }
         }
 
@@ -928,7 +905,7 @@ namespace ContextMenuManager.Controls
                 {
                     var part = isDragDrop ? ShellExItem.DdhParts[0] : ShellExItem.CmhParts[0];
                     var regPath = $@"{shellExPath}\{part}\{guid:B}";
-                    Registry.SetValue(regPath, "", guid.ToString("B"));
+                    RegistryEx.SetValue(regPath, "", guid.ToString("B"));
                     var item = new ShellExItem(this, guid, regPath);
                     for (var i = 0; i < Controls.Count; i++)
                     {
@@ -966,14 +943,9 @@ namespace ContextMenuManager.Controls
 
         private sealed class SwitchContextMenuStyleItem : MyListItem
         {
-            private const string registryKeyPath = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
-            private const string registrySubKeyPath = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32";
-
             public SwitchContextMenuStyleItem(MyList list) : base(list)
             {
-                // 判断注册表中是否存在registryKeyPath项：存在则为Win10经典右键菜单，不存在则为Win11默认右键菜单
-                var registryKey = Registry.CurrentUser.OpenSubKey(registryKeyPath);
-                useWin11ContextMenuStyle = registryKey == null;
+                useWin11ContextMenuStyle = !ClassicContextMenu.IsEnabled;
 
                 if (list != null)
                 {
@@ -1002,23 +974,7 @@ namespace ContextMenuManager.Controls
                     if (useWin11ContextMenuStyle == value) return;
                     cmbDic.SelectedIndex = value ? 0 : 1;
                     useWin11ContextMenuStyle = value;
-                    if (value)
-                    {
-                        // 切换Win11默认右键菜单样式
-                        // 删除注册表项目：HKEY_CURRENT_USER\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}
-                        var registryKey = Registry.CurrentUser.OpenSubKey(registryKeyPath, true);
-                        if (registryKey != null)
-                        {
-                            Registry.CurrentUser.DeleteSubKeyTree(registryKeyPath);
-                        }
-                    }
-                    else
-                    {
-                        // 切换Win10经典右键菜单样式
-                        // 添加注册表项目：HKEY_CURRENT_USER\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32
-                        var registryKey = Registry.CurrentUser.CreateSubKey(registrySubKeyPath);
-                        registryKey?.SetValue(null, "", RegistryValueKind.String);
-                    }
+                    ClassicContextMenu.SetEnabled(!value);
                     ExplorerRestarter.Show();
                 }
             }

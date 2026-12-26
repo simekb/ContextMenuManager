@@ -127,7 +127,7 @@ namespace ContextMenuManager.Methods
             {
                 using var process = new Process();
                 process.StartInfo.FileName = "explorer.exe";
-                process.StartInfo.Arguments = $"/select, {filePath}";
+                process.StartInfo.Arguments = $"/select,\"{filePath}\"";
                 process.Start();
             }
         }
@@ -191,7 +191,10 @@ namespace ContextMenuManager.Methods
             try
             {
                 // 获取所有 explorer.exe 进程
-                var explorerProcesses = Process.GetProcessesByName("explorer");
+                using var current = Process.GetCurrentProcess();
+                var sessionId = current.SessionId;
+                // 只处理当前会话，避免影响同时登录的其他用户
+                var explorerProcesses = Array.FindAll(Process.GetProcessesByName("explorer"), p => p.SessionId == sessionId);
 
                 // 终止所有 explorer.exe 进程
                 foreach (var process in explorerProcesses)

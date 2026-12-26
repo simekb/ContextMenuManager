@@ -116,7 +116,7 @@ namespace ContextMenuManager.Controls
             using var cmdKey = RegistryEx.GetRegistryKey(commandPath, true, true)
                 ?? throw new InvalidOperationException($"Failed to create registry key: {commandPath}");
             cmdKey.SetValue("", itemCommand);
-            RegPath = cmdKey.Name;
+            RegPath = commandPath;
 
             return true;
         }

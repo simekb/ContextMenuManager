@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 [assembly: AssemblyTitle("右键菜单管理器")]
@@ -13,3 +14,4 @@ using System.Runtime.InteropServices;
 [assembly: Guid("35190ec1-2515-488d-a2e9-825d6ff67aa2")]
 [assembly: AssemblyVersion("4.0.0.9")]
 [assembly: AssemblyFileVersion("4.0.0.9")]
+[assembly: InternalsVisibleTo("ContextMenuManager.Tests")]

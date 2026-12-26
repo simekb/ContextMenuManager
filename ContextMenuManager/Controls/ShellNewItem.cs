@@ -140,7 +140,7 @@ namespace ContextMenuManager.Controls
             set
             {
                 RegistryEx.DeleteValue(RegPath, "MenuText");
-                Registry.SetValue(DefaultOpenModePath, "FriendlyTypeName", value);
+                RegistryEx.SetValue(DefaultOpenModePath, "FriendlyTypeName", value);
                 Text = ResourceString.StripMnemonics(ResourceString.GetDirectString(value));
             }
         }
@@ -155,7 +155,7 @@ namespace ContextMenuManager.Controls
                 if (!string.IsNullOrWhiteSpace(value)) return value;
                 return ItemFilePath;
             }
-            set => Registry.SetValue(RegPath, "IconPath", value);
+            set => RegistryEx.SetValue(RegPath, "IconPath", value);
         }
 
         public Icon ItemIcon
@@ -180,7 +180,7 @@ namespace ContextMenuManager.Controls
         private object InitialData
         {
             get => Registry.GetValue(RegPath, "Data", null);
-            set => Registry.SetValue(RegPath, "Data", value);
+            set => RegistryEx.SetValue(RegPath, "Data", value);
         }
 
         public string ItemCommand
@@ -197,7 +197,7 @@ namespace ContextMenuManager.Controls
                 }
                 else
                 {
-                    Registry.SetValue(RegPath, "Command", value);
+                    RegistryEx.SetValue(RegPath, "Command", value);
                 }
             }
         }
@@ -213,7 +213,7 @@ namespace ContextMenuManager.Controls
             {
                 if (value)
                 {
-                    Registry.SetValue($@"{RegPath}\Config", "BeforeSeparator", "");
+                    RegistryEx.SetValue($@"{RegPath}\Config", "BeforeSeparator", "");
                 }
                 else
                 {

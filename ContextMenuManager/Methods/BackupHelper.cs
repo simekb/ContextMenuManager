@@ -729,7 +729,6 @@ namespace ContextMenuManager.Methods
                     break;
                 case Scenes.Library:
                     var AddedScenePathes = new string[] { MENUPATH_LIBRARY_BACKGROUND, MENUPATH_LIBRARY_USER };
-                    RegTrustedInstaller.TakeRegKeyOwnerShip(scenePath);
                     for (var j = 0; j < AddedScenePathes.Length; j++)
                     {
                         scenePath = AddedScenePathes[j];
@@ -763,7 +762,6 @@ namespace ContextMenuManager.Methods
         private void GetBackupItems(string scenePath, LoadingDialogInterface dialogInterface, string currentExtension)
         {
             if (scenePath == null) return;
-            RegTrustedInstaller.TakeRegKeyOwnerShip(scenePath);
             GetBackupShellItems(GetShellPath(scenePath), dialogInterface, currentExtension);
             GetBackupShellExItems(GetShellExPath(scenePath), dialogInterface, currentExtension);
         }
@@ -772,7 +770,6 @@ namespace ContextMenuManager.Methods
         {
             using var shellKey = RegistryEx.GetRegistryKey(shellPath);
             if (shellKey == null) return;
-            RegTrustedInstaller.TakeRegTreeOwnerShip(shellKey.Name);
             foreach (var keyName in shellKey.GetSubKeyNames())
             {
                 if (dialogInterface.IsCancelled) return;
@@ -798,7 +795,6 @@ namespace ContextMenuManager.Methods
             using var shellExKey = RegistryEx.GetRegistryKey(shellExPath);
             if (shellExKey == null) return;
             var isDragDrop = currentScene == Scenes.DragDrop;
-            RegTrustedInstaller.TakeRegTreeOwnerShip(shellExKey.Name);
             var dic = ShellExItem.GetPathAndGuids(shellExPath, isDragDrop);
             FoldGroupItem groupItem = null;
             if (isDragDrop)
@@ -846,33 +842,15 @@ namespace ContextMenuManager.Methods
 
         private void GetBackupUwpModeItem(LoadingDialogInterface dialogInterface)
         {
-            var guidList = new List<Guid>();
-            foreach (var doc in XmlDicHelper.UwpModeItemsDic)
+            foreach (var guid in UwpModeItems.GetGuids(currentScene))
             {
-                if (doc?.DocumentElement == null) continue;
-                foreach (XmlNode sceneXN in doc.DocumentElement.ChildNodes)
-                {
-                    if (sceneXN.Name == currentScene.ToString())
-                    {
-                        foreach (XmlElement itemXE in sceneXN.ChildNodes)
-                        {
-                            if (dialogInterface.IsCancelled) return;
-                            if (Guid.TryParse(itemXE.GetAttribute("Guid"), out var guid))
-                            {
-                                if (guidList.Contains(guid)) continue;
-                                if (GuidInfo.GetFilePath(guid) == null) continue;
-                                guidList.Add(guid);
-                                var uwpName = GuidInfo.GetUwpName(guid); // uwp程序的名称
-                                var uwpItem = new UwpModeItem(null, uwpName, guid);
-                                var keyName = uwpItem.Text; // 右键菜单索引
-                                // TODO: 修复名称显示错误的问题
-                                var itemName = keyName;  // 右键菜单名称
-                                var ifItemInMenu = uwpItem.ItemVisible;
-                                BackupRestoreItem(uwpItem, itemName, keyName, BackupItemType.UwpModelItem, ifItemInMenu, currentScene);
-                            }
-                        }
-                    }
-                }
+                if (dialogInterface.IsCancelled) return;
+                var uwpItem = new UwpModeItem(null, GuidInfo.GetUwpName(guid), guid);
+                var keyName = uwpItem.Text; // 右键菜单索引
+                // TODO: 修复名称显示错误的问题
+                var itemName = keyName;  // 右键菜单名称
+                var ifItemInMenu = uwpItem.ItemVisible;
+                BackupRestoreItem(uwpItem, itemName, keyName, BackupItemType.UwpModelItem, ifItemInMenu, currentScene);
             }
         }
 

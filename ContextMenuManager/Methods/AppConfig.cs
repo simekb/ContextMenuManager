@@ -339,9 +339,9 @@ namespace ContextMenuManager.Methods
                 var value = GetGeneralValue("UpdateFrequency");
                 if (int.TryParse(value, out var day))
                 {
-                    if (day is -1 or 7 or 90) return day;
+                    if (day is -1 or 7 or 30 or 90) return day;
                 }
-                return 30;
+                return -1; // 默认不联网，由用户自行开启
             }
             set => SetGeneralValue("UpdateFrequency", value);
         }

@@ -1,9 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.IO.Pipes;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -147,61 +144,34 @@ namespace ContextMenuManager.Methods
 
     public static class SingleInstance
     {
+        public const string WaitExitArg = "/wait-exit";
+
         /// <summary>重启单实例程序</summary>
-        /// <param name="args">重启程序时传入参数</param>
-        /// <param name="updatePath">用于更新程序的新版本文件路径，为null则为普通重启</param>
-        public static void Restart(string[] args = null, string updatePath = null)
+        /// <remarks>由新进程等待旧进程退出，不经过临时脚本：临时目录可被普通权限程序改写，以管理员身份执行其中的脚本不安全</remarks>
+        public static void Restart()
         {
-            var appPath = Process.GetCurrentProcess().MainModule?.FileName;
+            var appPath = Environment.ProcessPath;
             if (string.IsNullOrEmpty(appPath)) return;
-
-            // 1. 处理参数：使用空格分隔，并确保路径带有双引号
-            var arguments = (args != null && args.Length > 0) ? string.Join(" ", args) : "";
-
-            var contents = new List<string>
-            {
-                "On Error Resume Next",
-                "WScript.Sleep 1500", // 给 WPF 进程留出足够的物理退出时间
-                "Dim wsh, fso",
-                "Set wsh = CreateObject(\"WScript.Shell\")",
-                "Set fso = CreateObject(\"Scripting.FileSystemObject\")"
-            };
-
-            // 使用 """ 来在 VBS 字符串内部表示一个双引号
-            if (!string.IsNullOrEmpty(updatePath) && File.Exists(updatePath))
-            {
-                contents.AddRange(
-                [
-                    $"If fso.FileExists(\"{appPath}\") Then fso.DeleteFile \"{appPath}\", True",
-                    "WScript.Sleep 500",
-                    $"fso.MoveFile \"{updatePath}\", \"{appPath}\"",
-                    "WScript.Sleep 500"
-                ]);
-            }
-
-            // 2. 关键点：用 Chr(34) 或多重引号包裹路径，防止空格截断
-            // 最终命令形式应该是：wsh.Run """C:\Path With Space\App.exe"" args"
-            var runCommand = $"wsh.Run \"\"\"{appPath}\"\" {arguments}\", 1, False";
-            contents.Add(runCommand);
-
-            contents.Add("Set wsh = Nothing");
-            contents.Add("Set fso = Nothing");
-            // 脚本自删（放在最后执行）
-            contents.Add("fso.DeleteFile WScript.ScriptFullName");
-
-            var vbsPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vbs");
-            // 使用 Default 编码（通常是 ANSI），VBS 对 Unicode 支持有时较怪异
-            File.WriteAllLines(vbsPath, contents, Encoding.Default);
-
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "wscript.exe",
-                Arguments = $"\"{vbsPath}\"",
-                UseShellExecute = true,
-                CreateNoWindow = true
-            });
-
+            var info = new ProcessStartInfo(appPath) { UseShellExecute = false };
+            info.ArgumentList.Add(WaitExitArg);
+            info.ArgumentList.Add(Environment.ProcessId.ToString());
+            Process.Start(info)?.Dispose();
             Application.Current.Shutdown();
+        }
+
+        /// <summary>等待重启前的旧进程退出</summary>
+        public static void WaitForExit(string processId)
+        {
+            if (!int.TryParse(processId, out var id)) return;
+            try
+            {
+                using var process = Process.GetProcessById(id);
+                process.WaitForExit(10000);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                // 旧进程已退出
+            }
         }
     }
 }

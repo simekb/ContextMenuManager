@@ -68,7 +68,7 @@ namespace ContextMenuManager.Controls.Interfaces
                         if (AppMessageBox.Show(AppString.Message.PromptIsOpenItem, null,
                             MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
                     }
-                    Microsoft.Win32.Registry.SetValue(path, Item.Guid.ToString("B"), string.Empty);
+                    RegistryEx.SetValue(path, Item.Guid.ToString("B"), string.Empty);
                 }
             }
             ExplorerRestarter.Show();

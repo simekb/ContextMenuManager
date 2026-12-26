@@ -15,7 +15,11 @@ namespace ContextMenuManager.Methods
         private static extern bool DestroyIcon(IntPtr hIcon);
 
         [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true, BestFitMapping = false, ThrowOnUnmappableChar = true)]
-        private static extern IntPtr LoadLibrary(string lpLibFileName);
+        private static extern IntPtr LoadLibraryEx(string lpLibFileName, IntPtr hFile, uint dwFlags);
+
+        // 仅作为资源映射，不执行DllMain。本程序以管理员身份运行，绝不能执行图标路径指向的代码
+        private const uint LOAD_LIBRARY_AS_DATAFILE = 0x2;
+        private const uint LOAD_LIBRARY_AS_IMAGE_RESOURCE = 0x20;
 
         [DllImport("kernel32.dll")]
         private static extern bool FreeLibrary(IntPtr hLibModule);
@@ -156,14 +160,14 @@ namespace ContextMenuManager.Methods
             //iconIndex为负数就是指定资源标识符, 为正数就是该图标在资源文件中的顺序序号, 为-1时不能使用ExtractIconEx提取图标
             if (iconIndex == -1)
             {
-                hInst = LoadLibrary(iconPath);
-                hIcons[0] = LoadImage(hInst, "#1", 1, IconSize.Width, IconSize.Height, 0);
+                hInst = LoadLibraryEx(iconPath, IntPtr.Zero, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
+                if (hInst != IntPtr.Zero) hIcons[0] = LoadImage(hInst, "#1", 1, IconSize.Width, IconSize.Height, 0);
             }
             else ExtractIconEx(iconPath, iconIndex, hIcons, null, 1);
 
             try { icon = (Icon)Icon.FromHandle(hIcons[0]).Clone(); }
             catch { icon = null; }
-            finally { DestroyIcon(hIcons[0]); FreeLibrary(hInst); }//释放资源
+            finally { DestroyIcon(hIcons[0]); if (hInst != IntPtr.Zero) FreeLibrary(hInst); }//释放资源
             return icon;
         }
 

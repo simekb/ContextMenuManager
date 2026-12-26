@@ -123,7 +123,7 @@ namespace ContextMenuManager.Controls
             if (wasLocked) ShellNewLockItem.UnLock();
             try
             {
-                Registry.SetValue(ShellNewPath, "Classes", extensions.ToArray());
+                RegistryEx.SetValue(ShellNewPath, "Classes", extensions.ToArray());
             }
             finally
             {

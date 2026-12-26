@@ -47,7 +47,7 @@ namespace ContextMenuManager.Controls
                 if (Guid.TryParse(dlg.Text, out guid))
                 {
                     var value = guid.ToString("B");
-                    Array.ForEach(BlockedPaths, path => Registry.SetValue(path, value, ""));
+                    Array.ForEach(BlockedPaths, path => RegistryEx.SetValue(path, value, ""));
                     for (var i = 1; i < Controls.Count; i++)
                     {
                         if (((GuidBlockedItem)Controls[i].Item).Guid.Equals(guid))

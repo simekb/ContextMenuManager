@@ -21,36 +21,24 @@ namespace ContextMenuManager.Methods
         public const string HKCC = "HKCC";
         public const string HKU = "HKU";
 
-        public static void CopyTo(this RegistryKey? srcKey, RegistryKey? dstKey)
+        /// <summary>递归复制注册表项</summary>
+        /// <remarks>逐项通过路径打开，使受保护的子项也能正确复制</remarks>
+        public static void CopyTo(string srcPath, string dstPath)
         {
-            if (srcKey == null) return;
-            foreach (var name in srcKey.GetValueNames() ?? [])
+            using var srcKey = GetRegistryKey(srcPath)
+                ?? throw new InvalidOperationException($"Registry key not found: {srcPath}");
+            using var dstKey = GetRegistryKey(dstPath, true, true)
+                ?? throw new InvalidOperationException($"Failed to create registry key: {dstPath}");
+            foreach (var name in srcKey.GetValueNames())
             {
-                if (srcKey.GetValue(name) is not object value) continue;
-                dstKey?.SetValue(name, value, srcKey.GetValueKind(name));
+                // 不展开环境变量，否则REG_EXPAND_SZ会被永久写死为展开后的路径
+                var value = srcKey.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+                if (value != null) dstKey.SetValue(name, value, srcKey.GetValueKind(name));
             }
             foreach (var name in srcKey.GetSubKeyNames())
             {
-                using var srcSubKey = srcKey.OpenSubKey(name);
-                if (srcSubKey == null) continue;
-                using var dstSubKey = dstKey?.CreateSubKey(name, true);
-                if (dstSubKey == null) continue;
-                srcSubKey.CopyTo(dstSubKey);
+                CopyTo($@"{srcPath}\{name}", $@"{dstPath}\{name}");
             }
-        }
-
-        public static void CopyTo(string srcPath, string dstPath)
-        {
-            using var srcKey = GetRegistryKey(srcPath);
-            using var dstKey = GetRegistryKey(dstPath, true, true)
-                ?? throw new InvalidOperationException($"Failed to create registry key: {dstPath}");
-            CopyTo(srcKey, dstKey);
-        }
-
-        public static void MoveTo(this RegistryKey srcKey, RegistryKey dstKey)
-        {
-            CopyTo(srcKey, dstKey);
-            DeleteKeyTree(srcKey.Name, true);
         }
 
         public static void MoveTo(string srcPath, string dstPath)
@@ -63,6 +51,15 @@ namespace ContextMenuManager.Methods
         {
             using (key.CreateSubKey(subKeyName))
                 return key.OpenSubKey(subKeyName, writable);
+        }
+
+        /// <summary>设置键值，项不存在时创建</summary>
+        /// <remarks>用于替代Registry.SetValue，可写入受保护的注册表项</remarks>
+        public static void SetValue(string regPath, string valueName, object value, RegistryValueKind kind = RegistryValueKind.Unknown)
+        {
+            using var key = GetRegistryKey(regPath, true, true)
+                ?? throw new InvalidOperationException($"Failed to create registry key: {regPath}");
+            key.SetValue(valueName, value, kind);
         }
 
         /// <summary>获取指定路径注册表项的上一级路径</summary>
@@ -95,7 +92,8 @@ namespace ContextMenuManager.Methods
         /// <param name="throwOnMissingValue">找不到键值时是否抛出异常</param>
         public static void DeleteValue(string regPath, string valueName, bool throwOnMissingValue = false)
         {
-            GetRegistryKey(regPath, true)?.DeleteValue(valueName, throwOnMissingValue);
+            using var key = GetRegistryKey(regPath, true);
+            key?.DeleteValue(valueName, throwOnMissingValue);
         }
 
         /// <summary>递归删除指定注册表项及所有子项</summary>
@@ -107,7 +105,17 @@ namespace ContextMenuManager.Methods
             var keyName = GetKeyName(regPath);
             try
             {
-                GetRegistryKey(dirPath, true)?.DeleteSubKeyTree(keyName);
+                // 项名为空时DeleteSubKeyTree会删除父项本身
+                if (string.IsNullOrWhiteSpace(keyName)) throw new ArgumentException("Empty registry key name.", nameof(regPath));
+                try
+                {
+                    using var dirKey = GetRegistryKeyDirectly(dirPath, true);
+                    dirKey?.DeleteSubKeyTree(keyName);
+                }
+                catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException)
+                {
+                    PrivilegedRegistry.DeleteTree(regPath);
+                }
             }
             catch (Exception)
             {
@@ -148,74 +156,32 @@ namespace ContextMenuManager.Methods
         /// <param name="regPath">注册表项路径</param>
         /// <param name="writable">写入访问权限</param>
         /// <param name="create">是否创建新项</param>
+        /// <remarks>
+        /// 没有权限时改用备份/还原语义打开，不会改变注册表项的所有者和权限。
+        /// 此时返回值的Name属性为空，需要路径时请使用传入的regPath
+        /// </remarks>
         public static RegistryKey? GetRegistryKey(string regPath, bool writable = false, bool create = false)
         {
             try
             {
-                return GetRegistryKeyWithoutTakingOwnership(regPath, writable, create);
+                return GetRegistryKeyDirectly(regPath, writable, create);
             }
-            catch (Exception ex) when (!create || ex is UnauthorizedAccessException or SecurityException)
+            catch (Exception ex) when (ex is UnauthorizedAccessException or SecurityException)
             {
-                return GetRegistryKeyWithTakingOwnership(regPath, writable, create);
+                return PrivilegedRegistry.Open(regPath, create);
             }
         }
 
-        /// <summary>不做获取所有权处理，直接打开指定注册表项</summary>
-        /// <remarks>用于避免在获取所有权过程中与自身产生递归调用</remarks>
-        public static RegistryKey? GetRegistryKeyWithoutTakingOwnership(string regPath, bool writable = false, bool create = false)
+        private static RegistryKey? GetRegistryKeyDirectly(string regPath, bool writable = false, bool create = false)
         {
             GetRootAndSubRegPath(regPath, out var root, out var keyPath);
-            using (root)
-            {
-                if (create) return root.CreateSubKey(keyPath, writable);
-                else return root.OpenSubKey(keyPath, writable);
-            }
-        }
-
-        /// <summary>判断指定注册表项是否存在（不触发获取所有权逻辑）</summary>
-        /// <remarks>无法读取时抛出异常，不将访问被拒绝视为项不存在</remarks>
-        public static bool KeyExists(string regPath)
-        {
-            GetRootAndSubRegPath(regPath, out var root, out var subRegPath);
-            using (root)
-            {
-                if (string.IsNullOrEmpty(subRegPath)) return true;
-                using var key = root.OpenSubKey(subRegPath);
-                return key != null;
-            }
-        }
-
-        private static RegistryKey? GetRegistryKeyWithTakingOwnership(string regPath, bool writable = false, bool create = false)
-        {
-            GetRootAndSubRegPath(regPath, out var root, out var keyPath);
-            using (root)
-            {
-                if (create)
-                {
-                    // 目标已存在时处理目标本身；否则仅处理最近已存在父项。
-                    var existingPath = regPath;
-                    while (!KeyExists(existingPath))
-                    {
-                        existingPath = GetParentPath(existingPath);
-                    }
-                    RegTrustedInstaller.TakeRegKeyOwnerShip(existingPath);
-                    return root.CreateSubKey(keyPath, writable);
-                }
-                else
-                {
-                    RegTrustedInstaller.TakeRegTreeOwnerShip(regPath);
-                    return root.OpenSubKey(keyPath, writable);
-                }
-            }
+            return create ? root.CreateSubKey(keyPath, writable) : root.OpenSubKey(keyPath, writable);
         }
 
         public static RegistryKey? GetRegistryKey(string regPath, RegistryKeyPermissionCheck check, RegistryRights rights)
         {
             GetRootAndSubRegPath(regPath, out var root, out var keyPath);
-            using (root)
-            {
-                return root.OpenSubKey(keyPath, check, rights);
-            }
+            return root.OpenSubKey(keyPath, check, rights);
         }
     }
 }

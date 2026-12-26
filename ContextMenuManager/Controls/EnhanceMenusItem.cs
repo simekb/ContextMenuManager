@@ -84,7 +84,7 @@ namespace ContextMenuManager.Controls
             if (!string.IsNullOrWhiteSpace(defaultValue))
             {
                 defaultValue = Environment.ExpandEnvironmentVariables(defaultValue);
-                Registry.SetValue(regPath, "", defaultValue);
+                RegistryEx.SetValue(regPath, "", defaultValue);
             }
             else if (keyXN.Name == "Command")
             {
@@ -132,7 +132,7 @@ namespace ContextMenuManager.Controls
                 command = fileName;
                 if (arguments != string.Empty) command += $" {arguments}";
             }
-            Registry.SetValue(regPath, "", command);
+            RegistryEx.SetValue(regPath, "", command);
         }
 
         private static string CreateCommandFile(XmlNode xe)
@@ -151,7 +151,7 @@ namespace ContextMenuManager.Controls
                 if (path == string.Empty) path = filePath;
                 var encoding = extension switch
                 {
-                    ".bat" or ".cmd" => Encoding.Default,
+                    ".bat" or ".cmd" => Encoding.GetEncoding(0), // .NET中Encoding.Default恒为UTF-8，cmd需要系统ANSI编码
                     _ => Encoding.Unicode,
                 };
                 File.Delete(filePath);
@@ -178,7 +178,7 @@ namespace ContextMenuManager.Controls
                 if (value)
                 {
                     var regPath = ObjectPath.GetNewPathWithIndex(RegPath, ObjectPath.PathType.Registry);
-                    Registry.SetValue(regPath, "", Guid.ToString("B"));
+                    RegistryEx.SetValue(regPath, "", Guid.ToString("B"));
                 }
                 else
                 {

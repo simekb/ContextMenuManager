@@ -133,7 +133,7 @@ namespace ContextMenuManager.Controls
                     var data = value ? rule.TurnOnValue : rule.TurnOffValue;
                     if (data != null)
                     {
-                        Registry.SetValue(rule.RegPath, rule.ValueName, data, rule.ValueKind);
+                        RegistryEx.SetValue(rule.RegPath, rule.ValueName, data, rule.ValueKind);
                     }
                     else
                     {
@@ -309,7 +309,7 @@ namespace ContextMenuManager.Controls
             }
             set
             {
-                Registry.SetValue(Rule.RegPath, Rule.ValueName, value, Rule.ValueKind);
+                RegistryEx.SetValue(Rule.RegPath, Rule.ValueName, value, Rule.ValueKind);
                 if (RestartExplorer) ExplorerRestarter.Show();
             }
         }
@@ -367,7 +367,7 @@ namespace ContextMenuManager.Controls
             get => Registry.GetValue(Rule.RegPath, Rule.ValueName, null)?.ToString();
             set
             {
-                Registry.SetValue(Rule.RegPath, Rule.ValueName, value);
+                RegistryEx.SetValue(Rule.RegPath, Rule.ValueName, value);
                 if (RestartExplorer) ExplorerRestarter.Show();
             }
         }

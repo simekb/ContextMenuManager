@@ -107,7 +107,6 @@ namespace ContextMenuManager.Controls
                     chkSelected.Unchecked += (sender, e) => SelectedChanged?.Invoke();
                 }
             }
-            RegTrustedInstaller.TakeRegTreeOwnerShip(regPath);
         }
 
         public bool IsPublic { get; set; }

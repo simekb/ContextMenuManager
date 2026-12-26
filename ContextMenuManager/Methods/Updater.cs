@@ -10,6 +10,7 @@ namespace ContextMenuManager.Methods
     internal sealed class Updater
     {
         /// <summary>定期检查更新</summary>
+        /// <remarks>仅提示新版本，不自动改写字典：字典内容会成为以用户身份执行的菜单命令</remarks>
         public static void PeriodicUpdate()
         {
             var day = AppConfig.UpdateFrequency;
@@ -17,22 +18,23 @@ namespace ContextMenuManager.Methods
             //如果上次检测更新时间加上时间间隔早于或等于今天以前就进行更新操作
             var time = AppConfig.LastCheckUpdateTime.AddDays(day);
             //time = DateTime.Today;//测试用
-            if (time <= DateTime.Today) _ = Task.Run(() => Update(false));
+            if (time <= DateTime.Today) _ = Task.Run(() => UpdateApp(false));
         }
 
         /// <summary>更新程序以及程序字典</summary>
         /// <param name="isManual">是否为手动点击更新</param>
         public static void Update(bool isManual)
         {
-            AppConfig.LastCheckUpdateTime = DateTime.Today;
-            UpdateText(isManual);
-            UpdateApp(isManual);
+            _ = UpdateText(isManual);
+            _ = UpdateApp(isManual);
         }
 
-        /// <summary>更新程序</summary>
+        /// <summary>检查程序更新，有新版本时打开发布页面</summary>
+        /// <remarks>发布文件没有签名可供校验，因此不自动下载并以管理员身份运行</remarks>
         /// <param name="isManual">是否为手动点击更新</param>
-        private static async void UpdateApp(bool isManual)
+        private static async Task UpdateApp(bool isManual)
         {
+            AppConfig.LastCheckUpdateTime = DateTime.Today;
             using var client = new UAWebClient();
             var url = AppConfig.RequestUseGithub ? AppConfig.GithubLatestApi : AppConfig.GiteeLatestApi;
             var doc = await client.GetWebJsonToXmlAsync(url);
@@ -49,7 +51,11 @@ namespace ContextMenuManager.Methods
             }
             var root = doc.FirstChild;
             var tagNameXN = root.SelectSingleNode("tag_name");
-            var webVer = new Version(tagNameXN.InnerText);
+            if (!Version.TryParse(tagNameXN?.InnerText.TrimStart('v', 'V'), out var webVer))
+            {
+                if (isManual) AppMessageBox.Show(AppString.Message.WebDataReadFailed);
+                return;
+            }
             var appVer = InfoHelper.ProductVersion;
 #if DEBUG
             appVer = new Version(0, 0, 0, 0);//测试用
@@ -63,37 +69,17 @@ namespace ContextMenuManager.Methods
             {
                 var bodyXN = root.SelectSingleNode("body");
                 var info = AppString.Message.UpdateInfo.Replace("%v1", appVer.ToString()).Replace("%v2", webVer.ToString());
-                info += "\r\n\r\n" + MachinedInfo(bodyXN.InnerText);
+                info += "\r\n\r\n" + MachinedInfo(bodyXN?.InnerText ?? string.Empty);
                 if (AppMessageBox.Show(info, AppString.General.AppName, MessageBoxButton.YesNo) == MessageBoxResult.Yes)
                 {
-                    var assetsXN = root.SelectSingleNode("assets");
-                    foreach (XmlNode itemXN in assetsXN.SelectNodes("item"))
-                    {
-                        var nameXN = itemXN.SelectSingleNode("name");
-                        if (nameXN != null && nameXN.InnerText.Contains(".exe"))
-                        {
-                            var urlXN = itemXN.SelectSingleNode("browser_download_url");
-                            var dlg = new DownloadDialog
-                            {
-                                Url = urlXN?.InnerText,
-                                FilePath = $@"{AppConfig.AppDataDir}\{webVer}.exe",
-                                Text = AppString.General.AppName
-                            };
-                            if (dlg.ShowDialog() == true)
-                            {
-                                AppMessageBox.Show(AppString.Message.UpdateSucceeded, null,
-                                    MessageBoxButton.OK, MessageBoxImage.Information);
-                                SingleInstance.Restart(null, dlg.FilePath);
-                            }
-                        }
-                    }
+                    ExternalProgram.OpenWebUrl(AppConfig.RequestUseGithub ? AppConfig.GithubLatest : AppConfig.GiteeReleases);
                 }
             }
         }
 
         /// <summary>更新程序字典</summary>
         /// <param name="isManual">是否为手动点击更新</param>
-        private static async void UpdateText(bool isManual)
+        private static async Task UpdateText(bool isManual)
         {
             string dirUrl;
             string[] filePaths;

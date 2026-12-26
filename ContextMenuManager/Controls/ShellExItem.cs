@@ -23,11 +23,12 @@ namespace ContextMenuManager.Controls
                 {
                     try
                     {
-                        using var key = cmKey.OpenSubKey(keyName);
+                        var regPath = $@"{shellExPath}\{part}\{keyName}";
+                        using var key = RegistryEx.GetRegistryKey(regPath);
                         if (!Guid.TryParse(key.GetValue("")?.ToString(), out var guid))
                             Guid.TryParse(keyName, out guid);
                         if (!guid.Equals(Guid.Empty))
-                            dic.Add(key.Name, guid);
+                            dic.Add(regPath, guid);
                     }
                     catch { continue; }
                 }
