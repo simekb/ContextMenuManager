@@ -106,5 +106,13 @@ jobs:
           Copy-Item ContextMenuManager/bin/Standalone/ContextMenuManager.exe release/ContextMenuManager.exe
           Copy-Item ContextMenuManager/bin/Publish/ContextMenuManager.exe release/ContextMenuManager-needs-dotnet10.exe
           Get-ChildItem release/*.exe | ForEach-Object { "$((Get-FileHash $_).Hash.ToLower())  $($_.Name)" } | Tee-Object release/SHA256SUMS.txt
-          gh release create $env:GITHUB_REF_NAME (Get-ChildItem release).FullName --repo $env:GITHUB_REPOSITORY --verify-tag --title "ContextMenuManager $env:GITHUB_REF_NAME" --notes-file .github/release-notes.md
+          # Publishing on the website creates the tag, so the release normally exists already
+          gh release view $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE) {
+            gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --verify-tag --title "ContextMenuManager $env:GITHUB_REF_NAME" --notes-file .github/release-notes.md
+          } else {
+            gh release edit $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --notes-file .github/release-notes.md
+          }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          gh release upload $env:GITHUB_REF_NAME (Get-ChildItem release).FullName --repo $env:GITHUB_REPOSITORY --clobber
           exit $LASTEXITCODE
