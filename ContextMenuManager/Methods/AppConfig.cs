@@ -24,25 +24,15 @@ namespace ContextMenuManager.Methods
         public const bool EnableLog = false;
 #endif
 
-        public const string GithubLatest = "https://github.com/Jack251970/ContextMenuManager/releases/latest";
-        public const string GithubLatestApi = "https://api.github.com/repos/Jack251970/ContextMenuManager/releases/latest";
         public const string GithubLangsApi = "https://api.github.com/repos/Jack251970/ContextMenuManager/contents/languages";
         public const string GithubLangsRawDir = "https://raw.githubusercontent.com/Jack251970/ContextMenuManager/master/languages";
         public const string GithubShellNewApi = "https://api.github.com/repos/Jack251970/ContextMenuManager/contents/ContextMenuManager/Properties/Resources/ShellNew";
         public const string GithubShellNewRawDir = "https://raw.githubusercontent.com/Jack251970/ContextMenuManager/master/ContextMenuManager/Properties/Resources/ShellNew";
-        public const string GithubTexts = "https://raw.githubusercontent.com/Jack251970/ContextMenuManager/master/ContextMenuManager/Properties/Resources/Texts";
-        public const string GithubDonateRaw = "https://raw.githubusercontent.com/Jack251970/ContextMenuManager/master/Donate.md";
-        public const string GithubDonate = "https://github.com/Jack251970/ContextMenuManager/blob/master/Donate.md";
 
-        public const string GiteeReleases = "https://gitee.com/Jack251970/ContextMenuManager/releases";
-        public const string GiteeLatestApi = "https://gitee.com/api/v5/repos/Jack251970/ContextMenuManager/releases/latest";
         public const string GiteeLangsApi = "https://gitee.com/api/v5/repos/Jack251970/ContextMenuManager/contents/languages";
         public const string GiteeLangsRawDir = "https://gitee.com/Jack251970/ContextMenuManager/raw/master/languages";
         public const string GiteeShellNewApi = "https://gitee.com/api/v5/repos/Jack251970/ContextMenuManager/contents/ContextMenuManager/Properties/Resources/ShellNew";
         public const string GiteeShellNewRawDir = "https://gitee.com/Jack251970/ContextMenuManager/raw/master/ContextMenuManager/Properties/Resources/ShellNew";
-        public const string GiteeTexts = "https://gitee.com/Jack251970/ContextMenuManager/raw/master/ContextMenuManager/Properties/Resources/Texts";
-        public const string GiteeDonateRaw = "https://gitee.com/Jack251970/ContextMenuManager/raw/master/Donate.md";
-        public const string GiteeDonate = "https://gitee.com/Jack251970/ContextMenuManager/blob/master/Donate.md";
 
         public static readonly string AppConfigDir = $@"{AppContext.BaseDirectory}\Config";
         public static readonly string AppDataDir = Environment.ExpandEnvironmentVariables(@"%AppData%\ContextMenuManager");
@@ -235,26 +225,6 @@ namespace ContextMenuManager.Methods
             set => SetGeneralValue("LogonRestoreMode", value);
         }
 
-        public static DateTime LastCheckUpdateTime
-        {
-            get
-            {
-                try
-                {
-                    var time = GetGeneralValue("LastCheckUpdateTime");
-                    //二进制数据时间不会受系统时间格式影响
-                    return DateTime.FromBinary(Convert.ToInt64(time));
-                }
-                catch
-                {
-                    return DateTime.MinValue;
-                    //返回文件上次修改时间
-                    //return new FileInfo(Application.ExecutablePath).LastWriteTime;
-                }
-            }
-            set => SetGeneralValue("LastCheckUpdateTime", value.ToBinary());
-        }
-
         public static bool ProtectOpenItem
         {
             get => GetGeneralValue("ProtectOpenItem") != "0";
@@ -330,20 +300,6 @@ namespace ContextMenuManager.Methods
                 return true;
             }
             set => SetGeneralValue("RequestUseGithub", value ? 1 : 0);
-        }
-
-        public static int UpdateFrequency
-        {
-            get
-            {
-                var value = GetGeneralValue("UpdateFrequency");
-                if (int.TryParse(value, out var day))
-                {
-                    if (day is -1 or 7 or 30 or 90) return day;
-                }
-                return -1; // 默认不联网，由用户自行开启
-            }
-            set => SetGeneralValue("UpdateFrequency", value);
         }
 
         public static bool TopMost

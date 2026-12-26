@@ -20,7 +20,6 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <Border Grid.Row="0" Style="{StaticResource CardStyle}">
@@ -59,17 +58,6 @@
                         TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
-
-            <StackPanel
-                Grid.Row="2"
-                Margin="0,20,0,0"
-                HorizontalAlignment="Center">
-                <Button
-                    x:Name="CheckUpdateButton"
-                    MinWidth="210"
-                    Padding="18,9"
-                    Click="CheckUpdateButton_OnClick" />
-            </StackPanel>
         </Grid>
     </ScrollViewer>
 </UserControl>

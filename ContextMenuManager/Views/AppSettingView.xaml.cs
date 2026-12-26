@@ -28,7 +28,6 @@ namespace ContextMenuManager.Views
             LoadLabels();
 
             ConfigDirComboBox.SelectedIndex = AppConfig.SaveToAppDir ? 1 : 0;
-            UpdateComboBox.SelectedIndex = GetUpdateSelectIndex();
             RepoComboBox.SelectedIndex = AppConfig.RequestUseGithub ? 0 : 1;
             EngineComboBox.SelectedIndex = GetEngineSelectIndex();
 
@@ -65,12 +64,6 @@ namespace ContextMenuManager.Views
             ConfigDirComboBox.Items.Add(AppString.Other.AppDataDir);
             ConfigDirComboBox.Items.Add(AppString.Other.AppDir);
 
-            UpdateComboBox.Items.Clear();
-            UpdateComboBox.Items.Add(AppString.Other.OnceAWeek);
-            UpdateComboBox.Items.Add(AppString.Other.OnceAMonth);
-            UpdateComboBox.Items.Add(AppString.Other.OnceASeason);
-            UpdateComboBox.Items.Add(AppString.Other.NeverCheck);
-
             EngineComboBox.Items.Clear();
             foreach (var engine in AppConfig.EngineUrlsDic.Keys)
             {
@@ -86,9 +79,6 @@ namespace ContextMenuManager.Views
             ConfigPathLabel.Text = AppString.Other.ConfigPath;
             ConfigPathHint.Text = AppConfig.ConfigDir;
             OpenConfigDirButton.Content = AppString.Menu.FileLocation ?? "Open";
-
-            UpdateFrequencyLabel.Text = AppString.Other.SetUpdateFrequency;
-            CheckUpdateButton.Content = AppString.About.CheckUpdate ?? "Check Update";
 
             RepoLabel.Text = AppString.Other.SetRequestRepo;
 
@@ -129,11 +119,6 @@ namespace ContextMenuManager.Views
             ExternalProgram.OpenDirectory(AppConfig.RegBackupDir);
         }
 
-        private void CheckUpdateButton_OnClick(object sender, RoutedEventArgs e)
-        {
-            Updater.Update(true);
-        }
-
         private void ConfigDirComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (isLoading || ConfigDirComboBox.SelectedIndex < 0)
@@ -161,22 +146,6 @@ namespace ContextMenuManager.Views
             DirectoryEx.CopyTo(AppConfig.ConfigDir, newPath);
             Directory.Delete(AppConfig.ConfigDir, true);
             SingleInstance.Restart();
-        }
-
-        private void UpdateComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (isLoading || UpdateComboBox.SelectedIndex < 0)
-            {
-                return;
-            }
-
-            AppConfig.UpdateFrequency = UpdateComboBox.SelectedIndex switch
-            {
-                0 => 7,
-                2 => 90,
-                3 => -1,
-                _ => 30
-            };
         }
 
         private void RepoComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -302,17 +271,6 @@ namespace ContextMenuManager.Views
             {
                 AppConfig.DimInferredIcons = DimInferredIconsCheckBox.IsOn;
             }
-        }
-
-        private static int GetUpdateSelectIndex()
-        {
-            return AppConfig.UpdateFrequency switch
-            {
-                7 => 0,
-                90 => 2,
-                -1 => 3,
-                _ => 1
-            };
         }
 
         private int GetEngineSelectIndex()

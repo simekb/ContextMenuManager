@@ -43,8 +43,6 @@ namespace ContextMenuManager
             RegisterExitEvents();
 
             Current.MainWindow.Show();
-
-            Updater.PeriodicUpdate();
         }
 
         private void SystemEvents_UserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)

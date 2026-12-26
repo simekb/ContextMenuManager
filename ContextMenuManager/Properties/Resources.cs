@@ -82,7 +82,6 @@ namespace ContextMenuManager.Properties
             return text;
         }
 
-        public static Image Donate => GetImage("pack://application:,,,/ContextMenuManager;component/Properties/Resources/Images/Donate.png");
         public static Image Logo => GetImage("pack://application:,,,/ContextMenuManager;component/Properties/Resources/Images/Logo.png");
         public static Image MicrosoftStore => GetImage("pack://application:,,,/ContextMenuManager;component/Properties/Resources/Images/MicrosoftStore.png");
         public static Image BuyMeCoffe => GetImage("pack://application:,,,/ContextMenuManager;component/Properties/Resources/Images/BuyMeCoffe.png");
