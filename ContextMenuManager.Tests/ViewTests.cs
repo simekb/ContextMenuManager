@@ -19,7 +19,8 @@ namespace ContextMenuManager.Tests
                 try
                 {
                     AppString.LoadStrings();
-                    using var app = new App();
+                    // 不调用Dispose：它等同于退出程序，会清理其他测试需要的空配置目录
+                    _ = new App();
                     var settings = new AppSettingView();
                     settings.RefreshFromConfig();
                     foreach (var view in new FrameworkElement[] { settings, new AboutAppView() })
