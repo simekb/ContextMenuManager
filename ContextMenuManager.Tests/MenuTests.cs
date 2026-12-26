@@ -70,7 +70,8 @@ namespace ContextMenuManager.Tests
             string[] roots = [@"*", "Folder", "Directory", @"Directory\Background", "DesktopBackground", "Drive", "AllFilesystemObjects",
                 @"CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}", @"CLSID\{645FF040-5081-101B-9F08-00AA002F954E}", "exefile", "Unknown"];
             var before = Snapshot(roots);
-            Assert.NotEmpty(before);
+            // 必须包含TrustedInstaller所有的系统菜单项，否则本测试没有意义
+            Assert.Contains(before.Values, sddl => sddl.StartsWith("O:S-1-5-80-956008885-"));
             Exception error = null;
             var count = 0;
             var thread = new Thread(() =>

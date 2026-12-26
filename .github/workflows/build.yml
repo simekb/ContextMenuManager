@@ -45,15 +45,53 @@ jobs:
       - name: Execute unit tests
         run: dotnet test ${{ env.Solution_Path }} --configuration Release --no-build
 
-      # Publish the single-file program, only after tests have passed
+      # Publish single-file programs, only after tests have passed
       - name: Publish
-        run: dotnet publish ContextMenuManager/ContextMenuManager.csproj -p:PublishProfile=Net10.0-Win64.pubxml
+        run: |
+          dotnet publish ContextMenuManager/ContextMenuManager.csproj -p:PublishProfile=Net10.0-Win64.pubxml
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet publish ContextMenuManager/ContextMenuManager.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o ContextMenuManager/bin/Standalone
+          exit $LASTEXITCODE
 
-      # Upload the Build package
-      - name: Upload Build package
+      # Launch both programs and make sure the main window appears and stays open
+      - name: Smoke test
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory screenshots | Out-Null
+          foreach ($kind in 'Publish', 'Standalone') {
+            $p = Start-Process "ContextMenuManager/bin/$kind/ContextMenuManager.exe" -PassThru
+            $deadline = (Get-Date).AddSeconds(40)
+            do { Start-Sleep 1; $p.Refresh() } until ($p.HasExited -or $p.MainWindowHandle -ne 0 -or (Get-Date) -gt $deadline)
+            Start-Sleep 5
+            $p.Refresh()
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = [System.Drawing.Bitmap]::new($b.Width, $b.Height)
+            [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$PWD/screenshots/$kind.png")
+            if ($p.HasExited) { throw "$kind exited with code $($p.ExitCode)" }
+            if ($p.MainWindowHandle -eq 0) { throw "$kind showed no window" }
+            "$kind OK: '$($p.MainWindowTitle)', responding=$($p.Responding)"
+            if (-not $p.Responding) { throw "$kind is not responding" }
+            $p.CloseMainWindow() | Out-Null
+            if (-not $p.WaitForExit(15000)) { throw "$kind did not close" }
+          }
+
+      - name: Upload screenshots
+        if: always()
         uses: actions/upload-artifact@v7
         with:
-          retention-days: 7
-          path: |
-            ContextMenuManager/bin/Publish
-          compression-level: 0
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
+
+      - name: Upload program (requires .NET 10 Desktop Runtime)
+        uses: actions/upload-artifact@v7
+        with:
+          name: ContextMenuManager-needs-dotnet10
+          path: ContextMenuManager/bin/Publish
+
+      - name: Upload program (standalone)
+        uses: actions/upload-artifact@v7
+        with:
+          name: ContextMenuManager-standalone
+          path: ContextMenuManager/bin/Standalone
