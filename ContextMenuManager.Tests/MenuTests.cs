@@ -48,6 +48,18 @@ namespace ContextMenuManager.Tests
         }
 
         [Fact]
+        public void DefaultDictionariesAreBuiltIn()
+        {
+            XmlDicHelper.ReloadDics();
+            Assert.NotEmpty(XmlDicHelper.EnhanceMenuPathDic);
+            Assert.NotEmpty(XmlDicHelper.DetailedEditGuidDic);
+            Assert.NotNull(XmlDicHelper.UwpModeItemsDic[0].DocumentElement);
+            // 应用包名只能从内置的名称字典中得知
+            Assert.Equal("Microsoft.WindowsTerminal", GuidInfo.GetUwpName(new Guid("9f156763-7844-4dc4-b2b1-901f640f5155")));
+            Assert.False(Directory.Exists($@"{AppConfig.DicsDir}\Web"));
+        }
+
+        [Fact]
         public void MissingPackageHasNoPath()
         {
             Assert.Null(UwpHelper.GetPackageName("No.Such.Package"));

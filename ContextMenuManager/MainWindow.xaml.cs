@@ -31,7 +31,6 @@ namespace ContextMenuManager
         private AppSettingView AppSettingView { get => field ??= new(); }
         private LanguagesView LanguagesView { get => field ??= new(); }
         private BackupView BackupView { get => field ??= new(); }
-        private DictionariesView DictionariesView { get => field ??= new(); }
         private AboutAppView AboutAppView { get => field ??= new(); }
 
         private TextBox SearchBox { get; set; }
@@ -105,7 +104,6 @@ namespace ContextMenuManager
             null, // AppSetting
             null, // AppLanguage
             null, // BackupRestore
-            null, // Dictionaries
             null, // AboutApp
         };
 
@@ -311,7 +309,6 @@ namespace ContextMenuManager
                 AppString.SideBar.AppSetting ?? "Settings",
                 AppString.SideBar.AppLanguage ?? "Language",
                 AppString.SideBar.BackupRestore ?? "Backup",
-                AppString.SideBar.Dictionaries ?? "Dictionaries",
                 AppString.SideBar.AboutApp ?? "About",
             };
         }
@@ -462,11 +459,6 @@ namespace ContextMenuManager
                     currentTag = "about_backup";
                     break;
                 case 3:
-                    DictionariesView.LoadText();
-                    ShowControl(DictionariesView);
-                    currentTag = "about_dict";
-                    break;
-                case 4:
                     AboutAppView.RefreshContent();
                     ShowControl(AboutAppView);
                     currentTag = "about_app";
@@ -631,7 +623,6 @@ namespace ContextMenuManager
                 "about_settings" => DefaultText,
                 "about_language" => DefaultText,
                 "about_backup" => DefaultText,
-                "about_dict" => DefaultText,
                 "about_app" => DefaultText,
                 _ => DefaultText
             };

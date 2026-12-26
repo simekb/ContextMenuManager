@@ -54,7 +54,6 @@
 
 	<Target Name="CopyFilesAfterBuild" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
 		<MakeDir Directories="$(TargetDir)Config\Languages" />
-		<MakeDir Directories="$(TargetDir)Config\Dictionaries\Web" />
 
 		<Copy SourceFiles="$(ProjectDir)Properties\Resources\Texts\AppLanguageDic.ini" DestinationFiles="$(TargetDir)Config\Languages\zh-CN.ini" OverwriteReadOnlyFiles="true" />
 
@@ -62,13 +61,6 @@
 			<LanguageFiles Include="$(SolutionDir)Languages\*.*" />
 		</ItemGroup>
 		<Copy SourceFiles="@(LanguageFiles)" DestinationFolder="$(TargetDir)Config\Languages" OverwriteReadOnlyFiles="true" />
-
-		<ItemGroup>
-			<WebDictFiles Include="$(ProjectDir)Properties\Resources\Texts\*.*" />
-		</ItemGroup>
-		<Copy SourceFiles="@(WebDictFiles)" DestinationFolder="$(TargetDir)Config\Dictionaries\Web" OverwriteReadOnlyFiles="true" />
-
-		<Delete Files="$(TargetDir)Config\Dictionaries\Web\AppLanguageDic.ini" />
 	</Target>
 	
 </Project>

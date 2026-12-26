@@ -39,20 +39,19 @@ namespace ContextMenuManager.Methods
                 }
             }
 
-            void LoadDic(List<XmlDocument> dic, string webPath, string userPath, string defaultContent)
+            // 默认字典始终读取程序内置的版本，不在磁盘上保存副本，否则更换新版程序后仍会使用旧字典
+            void LoadDic(List<XmlDocument> dic, string defaultContent, string userPath)
             {
-                if (!File.Exists(webPath)) File.WriteAllText(webPath, defaultContent, Encoding.Unicode);
+                var defaultDoc = new XmlDocument();
+                defaultDoc.LoadXml(defaultContent.Trim());
                 dic.Clear();
-                dic.Add(LoadXml(webPath));
+                dic.Add(defaultDoc);
                 dic.Add(LoadXml(userPath));
             }
 
-            LoadDic(UwpModeItemsDic, AppConfig.WebUwpModeItemsDic,
-                AppConfig.UserUwpModeItemsDic, AppResources.UwpModeItemsDic);
-            LoadDic(EnhanceMenusDic, AppConfig.WebEnhanceMenusDic,
-                AppConfig.UserEnhanceMenusDic, AppResources.EnhanceMenusDic);
-            LoadDic(DetailedEditDic, AppConfig.WebDetailedEditDic,
-                AppConfig.UserDetailedEditDic, AppResources.DetailedEditDic);
+            LoadDic(UwpModeItemsDic, AppResources.UwpModeItemsDic, AppConfig.UserUwpModeItemsDic);
+            LoadDic(EnhanceMenusDic, AppResources.EnhanceMenusDic, AppConfig.UserEnhanceMenusDic);
+            LoadDic(DetailedEditDic, AppResources.DetailedEditDic, AppConfig.UserDetailedEditDic);
 
             EnhanceMenuPathDic.Clear();
             for (var i = 0; i < 2; i++)

@@ -48,13 +48,8 @@ namespace ContextMenuManager.Methods
         public static string LangsDir = $@"{ConfigDir}\Languages";
         public static string ProgramsDir = $@"{ConfigDir}\Programs";
         public static string DicsDir = $@"{ConfigDir}\Dictionaries";
-        public static string WebDicsDir = $@"{DicsDir}\Web";
         public static string UserDicsDir = $@"{DicsDir}\User";
 
-        public static string WebGuidInfosDic = $@"{WebDicsDir}\{GUIDINFOSDICINI}";
-        public static string WebDetailedEditDic = $@"{WebDicsDir}\{DETAILEDEDITDICXML}";
-        public static string WebEnhanceMenusDic = $@"{WebDicsDir}\{ENHANCEMENUSICXML}";
-        public static string WebUwpModeItemsDic = $@"{WebDicsDir}\{UWPMODEITEMSDICXML}";
 
         public static string UserGuidInfosDic = $@"{UserDicsDir}\{GUIDINFOSDICINI}";
         public static string UserDetailedEditDic = $@"{UserDicsDir}\{DETAILEDEDITDICXML}";
@@ -79,7 +74,7 @@ namespace ContextMenuManager.Methods
         private static readonly IniReader ConfigReader = new(ConfigIni);
         private static readonly IniWriter ConfigWriter = new(ConfigIni);
 
-        private static string[] Paths => [AppDataDir, ConfigDir, ProgramsDir, RegBackupDir, MenuBackupDir, LangsDir, DicsDir, WebDicsDir, UserDicsDir];
+        private static string[] Paths => [AppDataDir, ConfigDir, ProgramsDir, RegBackupDir, MenuBackupDir, LangsDir, DicsDir, UserDicsDir];
 
         public static void BackupWinX()
         {
